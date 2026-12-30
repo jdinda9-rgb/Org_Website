@@ -5,6 +5,13 @@ cd "$(dirname "$0")"
 
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
+for cmd in python3 npm; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Error: '$cmd' not found. Install it (see README) and open a new terminal." >&2
+    exit 1
+  fi
+done
+
 if [ ! -x backend/.venv/bin/python ]; then
   python3 -m venv backend/.venv
   backend/.venv/bin/pip install -r backend/requirements.txt

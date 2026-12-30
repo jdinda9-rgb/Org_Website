@@ -37,13 +37,20 @@ UI checks: `cd ui && npx tsc --noEmit && npm run build`.
 | `LOG_LEVEL` | `INFO` | Python log level. |
 
 ## Folder map
-- `ui/` React + TypeScript + Tailwind (`src/pages`, `components`, `api`, `auth`)
+- `ui/` React + TypeScript + Tailwind (`src/pages`, `components`, `api`, `auth`, `profile` for the public home page)
 - `backend/app/core/` config and logging
 - `backend/app/auth/` signup/login, argon2 hashing, JWT cookie, JSON user store
 - `backend/app/storage/` `Storage` interface and `LocalStorage`
 - `backend/app/documents/`, `finance/`, `agent_chat/` routes
 - `backend/tests/` pytest; `backend/sample/portfolio.csv` sample portfolio
 - `data/` runtime data (gitignored): `users.json`, `users/{username}/...`
+
+## Public profile
+`/` is a public page (no login) built from the resume. Login sits at the top right; when logged in it shows Dashboard.
+- Edit the text in `ui/src/profile/profileData.ts`. Sections with empty data are hidden.
+- Replace the downloadable resume by overwriting `ui/public/resume/Jaydev_Dinda_Resume.pdf` (keep the name, or update `resumeUrl`).
+- Theme colors: `brand` (indigo) and `accent` (violet) in `ui/tailwind.config.js`.
+- Everything in `profileData.ts` and `ui/public/` is public and committed to git, including email, phone and the resume.
 
 ## Behavior notes
 - Documents: categories identity/academic/other; pdf, png, jpg, jpeg, docx; max 10 MB. Uploading the same filename overwrites the old file.
