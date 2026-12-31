@@ -16,6 +16,10 @@ class Settings:
     cookie_secure: bool
     data_dir: Path
     jwt_expire_minutes: int = 480
+    openai_api_key: str | None = None
+    openai_model: str = "gpt-6-luna"
+    profile_resume_path: Path = _REPO_ROOT / "data" / "Jaydev_Data& AI_Architect_new.pdf"
+    use_system_certs: bool = False
 
 
 def _dev_jwt_secret() -> str:
@@ -33,4 +37,16 @@ def get_settings() -> Settings:
     data_dir = Path(raw_dir) if raw_dir else _REPO_ROOT / "data"
     if not data_dir.is_absolute():
         data_dir = _REPO_ROOT / data_dir
-    return Settings(jwt_secret=secret, cookie_secure=secure, data_dir=data_dir)
+    raw_resume = os.environ.get("PROFILE_RESUME_PATH", "").strip()
+    resume_path = Path(raw_resume) if raw_resume else data_dir / "Jaydev_Data& AI_Architect_new.pdf"
+    if not resume_path.is_absolute():
+        resume_path = _REPO_ROOT / resume_path
+    return Settings(
+        jwt_secret=secret,
+        cookie_secure=secure,
+        data_dir=data_dir,
+        openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip() or None,
+        openai_model=os.environ.get("OPENAI_MODEL", "").strip() or "gpt-6-luna",
+        profile_resume_path=resume_path,
+        use_system_certs=os.environ.get("USE_SYSTEM_CERTS", "false").strip().lower() in ("1", "true", "yes"),
+    )

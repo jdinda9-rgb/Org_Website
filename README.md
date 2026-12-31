@@ -35,6 +35,10 @@ UI checks: `cd ui && npx tsc --noEmit && npm run build`.
 | `COOKIE_SECURE` | `false` | Set `true` when served over HTTPS. |
 | `DATA_DIR` | `./data` | Local storage root (relative paths resolve against the repo root). |
 | `LOG_LEVEL` | `INFO` | Python log level. |
+| `OPENAI_API_KEY` | empty | Key for the profile chatbot. Without it the endpoint returns 503. |
+| `OPENAI_MODEL` | `gpt-6-luna` | Chat model name used by the profile chatbot. |
+| `PROFILE_RESUME_PATH` | `<DATA_DIR>/Jaydev_Data& AI_Architect_new.pdf` | Resume PDF the chatbot answers from. |
+| `USE_SYSTEM_CERTS` | `false` | Set `true` to make HTTPS use the OS trust store (truststore), for corporate networks. |
 
 ## Folder map
 - `ui/` React + TypeScript + Tailwind (`src/pages`, `components`, `api`, `auth`, `profile` for the public home page)
@@ -42,6 +46,7 @@ UI checks: `cd ui && npx tsc --noEmit && npm run build`.
 - `backend/app/auth/` signup/login, argon2 hashing, JWT cookie, JSON user store
 - `backend/app/storage/` `Storage` interface and `LocalStorage`
 - `backend/app/documents/`, `finance/`, `agent_chat/` routes
+- `backend/app/profile_chat/` public profile chatbot (resume retrieval, LangGraph agent, route, rate limiter)
 - `backend/tests/` pytest; `backend/sample/portfolio.csv` sample portfolio
 - `data/` runtime data (gitignored): `users.json`, `users/{username}/...`
 
@@ -52,6 +57,14 @@ UI checks: `cd ui && npx tsc --noEmit && npm run build`.
 - Theme colors: `brand` (indigo) and `accent` (violet) in `ui/tailwind.config.js`.
 - Everything in `profileData.ts` and `ui/public/` is public and committed to git, including email, phone and the resume.
 
+## Profile chatbot
+A floating "Ask about Jaydev" widget on the public page `/`. It calls `POST /api/profile-chat` (no login). A LangGraph agent with one tool, `search_resume`, retrieves passages from the resume PDF (keyword/BM25 search) and an OpenAI chat model answers from them.
+- Put `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) in `.env`. `.env` is gitignored; never commit a key.
+- The resume is read from `PROFILE_RESUME_PATH`, default `<DATA_DIR>/Jaydev_Data& AI_Architect_new.pdf`. It is loaded on the first question, not at startup.
+- On corporate networks install packages with `backend/.venv/bin/pip install --use-feature=truststore -r backend/requirements.txt`, and set `USE_SYSTEM_CERTS=true` so the app uses the OS trust store at runtime.
+- Corporate firewalls (for example Zscaler) may block `api.openai.com`. The chat then shows a friendly error.
+- Swap point for advanced RAG: implement the `Retriever` protocol in `backend/app/profile_chat/knowledge.py` (for example embeddings) and return it from `get_retriever()`.
+- The endpoint is public and rate limited to 10 requests per minute per IP (in memory, per process). The IP is the direct connection address, so behind a reverse proxy or Cloud Run all visitors share one bucket until trusted-proxy handling is added. Every answer costs OpenAI usage, so consider cost and abuse before hosting it publicly.
 ## Behavior notes
 - Documents: categories identity/academic/other; pdf, png, jpg, jpeg, docx; max 10 MB. Uploading the same filename overwrites the old file.
 - Finance: one `portfolio.csv` per user (CSV, max 10 MB, header row required). Preview shows up to 200 rows. Sample columns: ticker, quantity, buy_price, current_price.
@@ -64,4 +77,4 @@ UI checks: `cd ui && npx tsc --noEmit && npm run build`.
 - Real login (for example Entra ID): replace the signup/login routes and token handling in `backend/app/auth/`.
 
 ## Not included yet
-ADLS integration, a real LLM, portfolio calculations, Azure deployment.
+ADLS integration, embeddings-based retrieval, an LLM for the logged-in chat, portfolio calculations, Azure deployment.

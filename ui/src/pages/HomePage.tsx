@@ -1,3 +1,4 @@
+import ChatWidget from "../profile/chat/ChatWidget";
 import PublicHeader from "../profile/PublicHeader";
 import { profile } from "../profile/profileData";
 import About from "../profile/sections/About";
@@ -23,6 +24,7 @@ export default function HomePage() {
       <footer className="bg-gray-900 py-6 text-center text-sm text-gray-400">
         © {new Date().getFullYear()} {profile.name} · {profile.title}
       </footer>
+      <ChatWidget />
     </div>
   );
 }
