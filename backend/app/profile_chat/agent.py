@@ -83,11 +83,12 @@ def run_agent(agent, message: str, history: list[dict]) -> str:
 def build_default_model(settings: Settings):
     from langchain_openai import ChatOpenAI
 
+    # GPT-6 models are reasoning models: they reject a custom `temperature` and the
+    # `max_tokens` parameter, and a small token cap can be spent entirely on hidden
+    # reasoning. So neither is set here; answer length is kept short by the prompt.
     return ChatOpenAI(
         model=settings.openai_model,
         api_key=settings.openai_api_key,
-        temperature=0.2,
-        timeout=30,
+        timeout=60,
         max_retries=1,
-        max_tokens=800,
     )
