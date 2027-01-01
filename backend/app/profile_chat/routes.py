@@ -35,7 +35,7 @@ def rate_limit(request: Request) -> None:
 
 def get_agent_runner() -> Callable[[str, list[dict]], str]:
     settings = get_settings()
-    if not settings.openai_api_key:
+    if not (settings.azure_openai_endpoint and settings.azure_openai_api_key):
         raise HTTPException(503, "The assistant isn't configured yet. Please try again later.")
     try:
         retriever = get_retriever(settings)

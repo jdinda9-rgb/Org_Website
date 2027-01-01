@@ -80,15 +80,31 @@ def run_agent(agent, message: str, history: list[dict]) -> str:
     return FALLBACK_REPLY
 
 
+def azure_v1_base_url(endpoint: str) -> str:
+    """Turn an Azure / Foundry endpoint into the Azure OpenAI v1 base URL.
+
+    Accepts the resource endpoint (https://<name>.openai.azure.com or
+    https://<name>.services.ai.azure.com), with or without /openai/v1, and tolerates a
+    pasted full request URL (query string and path after /openai are dropped).
+    """
+    url = endpoint.strip().split("?", 1)[0].rstrip("/")
+    if "/openai" in url:
+        url = url[: url.index("/openai")]
+    return f"{url}/openai/v1/"
+
+
 def build_default_model(settings: Settings):
     from langchain_openai import ChatOpenAI
 
+    # Azure OpenAI v1 API: the OpenAI client pointed at <endpoint>/openai/v1/, with the
+    # Azure key and the *deployment name* as the model. No api-version is needed.
     # GPT-6 models are reasoning models: they reject a custom `temperature` and the
     # `max_tokens` parameter, and a small token cap can be spent entirely on hidden
     # reasoning. So neither is set here; answer length is kept short by the prompt.
     return ChatOpenAI(
-        model=settings.openai_model,
-        api_key=settings.openai_api_key,
+        model=settings.azure_openai_deployment,
+        base_url=azure_v1_base_url(settings.azure_openai_endpoint or ""),
+        api_key=settings.azure_openai_api_key,
         timeout=60,
         max_retries=1,
     )

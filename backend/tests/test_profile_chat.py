@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -6,8 +7,9 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 
+from app.core.config import Settings
 from app.main import create_app
-from app.profile_chat.agent import build_agent, run_agent
+from app.profile_chat.agent import azure_v1_base_url, build_agent, build_default_model, run_agent
 from app.profile_chat.knowledge import KeywordRetriever, split_into_chunks
 from app.profile_chat.routes import get_agent_runner
 
@@ -77,16 +79,50 @@ def test_history_validation_422(pc):
     assert pc.post("/api/profile-chat", json={"message": "hi", "history": [ok] * 10}).status_code == 200
 
 
-def test_missing_key_503(data_dir, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+@pytest.mark.parametrize("endpoint,key", [(None, None), ("https://x.openai.azure.com", None), (None, "dummy")])
+def test_missing_azure_config_503(data_dir, monkeypatch, endpoint, key):
+    for name, value in (("AZURE_OPENAI_ENDPOINT", endpoint), ("AZURE_OPENAI_API_KEY", key)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
     with TestClient(create_app()) as c:
         r = c.post("/api/profile-chat", json={"message": "hi"})
     assert r.status_code == 503
     assert "configured" in r.json()["detail"]
 
 
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://myres.openai.azure.com",
+        "https://myres.openai.azure.com/",
+        "https://myres.openai.azure.com/openai/v1",
+        "https://myres.openai.azure.com/openai/v1/",
+        "https://myres.openai.azure.com/openai/deployments/gpt-6-luna/chat/completions?api-version=2025-04-01-preview",
+    ],
+)
+def test_azure_v1_base_url(endpoint):
+    assert azure_v1_base_url(endpoint) == "https://myres.openai.azure.com/openai/v1/"
+
+
+def test_default_model_targets_azure_deployment():
+    s = Settings(
+        jwt_secret="x",
+        cookie_secure=False,
+        data_dir=Path("."),
+        azure_openai_endpoint="https://myres.services.ai.azure.com",
+        azure_openai_api_key="dummy",
+        azure_openai_deployment="my-luna",
+    )
+    m = build_default_model(s)
+    assert m.model_name == "my-luna"
+    assert str(m.openai_api_base).rstrip("/") == "https://myres.services.ai.azure.com/openai/v1"
+
+
 def test_missing_resume_503(data_dir, monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "dummy")
+    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://x.openai.azure.com")
+    monkeypatch.setenv("AZURE_OPENAI_API_KEY", "dummy")
     monkeypatch.setenv("PROFILE_RESUME_PATH", str(data_dir / "nope.pdf"))
     with TestClient(create_app()) as c:
         r = c.post("/api/profile-chat", json={"message": "hi"})
